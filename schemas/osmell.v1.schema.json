@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://opensmell.xyz/schemas/osmell.v1.schema.json",
+  "title": ".osmell live record (v1.0)",
+  "description": "One completed measurement cycle from an OpenSmell v1.1 monitor. This is the locked wire contract between the OpenSmell hardware (Smell Monitor firmware) and Osmograph. Every field is required unless marked nullable; extra properties are rejected so the shape cannot drift silently.",
+  "type": "object",
+  "required": [
+    "format",
+    "version",
+    "hardware_id",
+    "timestamp_ms",
+    "cycle",
+    "environment",
+    "slots"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": ".osmell",
+      "description": "Format marker. Always \".osmell\"."
+    },
+    "version": {
+      "const": "1.0",
+      "description": "Schema version. Bumped only when the wire shape changes."
+    },
+    "hardware_id": {
+      "type": "string",
+      "description": "Physical board identity, e.g. \"OpenSmell_Monitor_v1.1\". Ties every record to a piece of hardware."
+    },
+    "timestamp_ms": {
+      "type": "integer",
+      "description": "Monotonic wall-clock epoch milliseconds at the end of the cycle (measurement instant)."
+    },
+    "cycle": {
+      "type": "object",
+      "required": ["id", "phase", "duration_s"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer",
+          "description": "Monotonic cycle counter, reset on boot."
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["intake", "hold", "purge", "idle", "report"],
+          "description": "Three-phase sample cycle: intake draws sample in, hold equilibrates and acquires, purge flushes."
+        },
+        "duration_s": {
+          "type": "number",
+          "description": "Nominal duration of the phase in seconds."
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": ["temperature_c", "humidity_pct", "sensor_id"],
+      "additionalProperties": false,
+      "properties": {
+        "temperature_c": {
+          "type": "number",
+          "description": "Gas-path temperature in °C from the reference SHT31."
+        },
+        "humidity_pct": {
+          "type": "number",
+          "description": "Gas-path relative humidity in %RH from the reference SHT31."
+        },
+        "sensor_id": {
+          "type": "string",
+          "description": "Reference environment sensor identity, e.g. \"SHT31\"."
+        }
+      }
+    },
+    "slots": {
+      "type": "array",
+      "description": "One entry per physical slot (8 on v1.1: 4 analog + 4 digital). Empty slots still appear with null readings.",
+      "items": {
+        "type": "object",
+        "required": ["index", "sensor_type", "sensor_model", "readings", "qc_flags"],
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "type": "integer",
+            "description": "Physical slot index (0-based). Stable across reboots."
+          },
+          "sensor_type": {
+            "type": "string",
+            "enum": ["MOX", "MEMS", "NDIR", "Electrochemical", "PID", "QCM", "pH", "other", "unknown"],
+            "description": "Sensor family declared by the cartridge EEPROM, or inferred when the EEPROM is absent."
+          },
+          "sensor_model": {
+            "type": ["string", "null"],
+            "description": "Part number from the cartridge EEPROM (e.g. \"TGS-2600\", \"SCD40\"). Null when no ID chip is present."
+          },
+          "eeprom_id": {
+            "type": ["string", "null"],
+            "description": "1-Wire cartridge EEPROM serial. Null when no ID chip is present."
+          },
+          "calibration_date": {
+            "type": ["string", "null"],
+            "description": "Last calibration date from the cartridge EEPROM (ISO date). Null when uncalibrated."
+          },
+          "readings": {
+            "type": "object",
+            "required": ["analog_value_v", "digital_value", "unit"],
+            "additionalProperties": false,
+            "properties": {
+              "analog_value_v": {
+                "type": ["number", "null"],
+                "description": "Slot voltage after the fixed 2:1 divider (slot volts = 2 x ADC node). Null for digital-only slots."
+              },
+              "digital_value": {
+                "type": ["number", "null"],
+                "description": "Digital sensor reading in its native unit (ppm, ppb, %RH, …). Null for analog-only slots."
+              },
+              "unit": {
+                "type": "string",
+                "description": "Reading unit, e.g. \"V\", \"ppm\", \"%RH\"."
+              }
+            }
+          },
+          "qc_flags": {
+            "type": "array",
+            "description": "QC flags injected by Osmograph's live stream processor. Empty when the slot is clean.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "baseline_drift",
+                "sht31_out_of_range",
+                "adc_saturation",
+                "eeprom_mismatch",
+                "flow_stagnation"
+              ]
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "user_metadata": {
+      "type": "object",
+      "description": "User-supplied annotation attached in Osmograph (label / notes). Not produced by the device.",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "Short user label for the detection, e.g. \"perfume_spray_test\"."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Free-form user notes."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
