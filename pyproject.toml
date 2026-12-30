@@ -1,3 +1,7 @@
+[build-system]
+requires = ["maturin>=1.0,<2.0"]
+build-backend = "maturin"
+
 [project]
 name = "opensmell"
 version = "1.0.1"
@@ -20,13 +24,6 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-requires-python = ">=3.10"
-dependencies = [
-    "numpy",
-    "pandas",
-    "scikit-learn",
-    "scipy",
-]
 
 [project.urls]
 Homepage = "https://opensmell.xyz"
@@ -42,9 +39,13 @@ opensmell-mcp = "opensmell.mcp_server:main"
 [project.optional-dependencies]
 mcp = ["mcp>=1.0"]
 
-[build-system]
-requires = ["setuptools>=64"]
-build-backend = "setuptools.build_meta"
+[tool.maturin]
+features = ["pyo3/extension-module"]
+module-name = "opensmell_native"
+bindings = "pyo3"
+
+# Include the pure-Python package directory alongside the Rust extension.
+sources = ["opensmell"]
 
 [tool.setuptools.packages.find]
 include = ["opensmell*"]

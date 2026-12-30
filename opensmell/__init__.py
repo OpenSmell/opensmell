@@ -395,3 +395,9 @@ __all__ = [
     "load_preset",
     "load_all_presets",
 ]
+
+# Native Rust bindings (optional, requires compiled extension).
+try:
+    from . import native  # noqa: F401
+except Exception:  # pragma: no cover
+    pass
